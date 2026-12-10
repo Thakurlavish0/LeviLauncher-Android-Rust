@@ -1,0 +1,7 @@
+{
+  "name": "Example Rust Mod",
+  "type": "preload-native",
+  "entry": "libexample_rust_mod.so",
+  "author": "LeviLauncher",
+  "version": "0.1.0"
+}

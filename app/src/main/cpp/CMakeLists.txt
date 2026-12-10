@@ -9,6 +9,7 @@ if(ANDROID)
     add_link_options("-Wl,-z,max-page-size=16384")
 endif()
 
-add_subdirectory(preloader)
+# preloader is now built in pure Rust (app/src/main/cpp/preloader) via cargo-ndk
+# into app/src/main/jniLibs/arm64-v8a/libpreloader.so
 add_subdirectory(libHttpClient/Build/libHttpClient.Android)
 add_subdirectory(worldtools)

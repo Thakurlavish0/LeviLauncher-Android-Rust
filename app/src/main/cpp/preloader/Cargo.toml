@@ -1,0 +1,22 @@
+[package]
+name = "preloader"
+version = "0.3.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Pure Rust rewrite of LeviLauncher-Android preloader with a versioned C ABI"
+
+[lib]
+name = "preloader"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# Enable when building for Android with libGlossHook.a present in lib/ARM64 or lib/ARM
+glosshook = []
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

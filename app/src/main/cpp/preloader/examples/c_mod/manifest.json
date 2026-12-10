@@ -1,0 +1,7 @@
+{
+  "name": "Example C Mod",
+  "type": "preload-native",
+  "entry": "libexample_c_mod.so",
+  "author": "LeviLauncher",
+  "version": "1.0.0"
+}
