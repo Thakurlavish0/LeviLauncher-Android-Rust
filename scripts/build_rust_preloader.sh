@@ -16,8 +16,10 @@ if [ ! -f "${GLOSSHOOK_ARM64}" ]; then
   echo "${GLOSSHOOK_ARM64_SHA256}  ${GLOSSHOOK_ARM64}" | sha256sum -c -
 fi
 
-cargo ndk -t arm64-v8a -o "${OUT_JNI}" \
-  build --manifest-path "${PRELOADER_DIR}/Cargo.toml" \
-  --release --features glosshook
+(
+  cd "${PRELOADER_DIR}"
+  cargo ndk -t arm64-v8a -o "${OUT_JNI}" \
+    build --release --features glosshook
+)
 
 ls -lh "${OUT_JNI}/arm64-v8a/libpreloader.so"
