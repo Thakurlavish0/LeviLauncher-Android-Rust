@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::ffi::c_void;
-use std::sync::{Mutex, Once};
+#[cfg(all(target_os = "android", feature = "glosshook"))]
+use std::sync::Once;
+use std::sync::{Mutex, OnceLock};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 struct HookElement {
@@ -72,17 +74,13 @@ impl Drop for HookEntry {
     }
 }
 
-static HOOK_ONCE: Once = Once::new();
-static mut HOOKS: Option<Mutex<HashMap<usize, HookEntry>>> = None;
+static HOOKS: OnceLock<Mutex<HashMap<usize, HookEntry>>> = OnceLock::new();
 
 #[cfg(all(target_os = "android", feature = "glosshook"))]
 static GLOSS_INIT: Once = Once::new();
 
 fn hooks() -> &'static Mutex<HashMap<usize, HookEntry>> {
-    HOOK_ONCE.call_once(|| unsafe {
-        HOOKS = Some(Mutex::new(HashMap::new()));
-    });
-    unsafe { HOOKS.as_ref().unwrap() }
+    HOOKS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 pub fn install(

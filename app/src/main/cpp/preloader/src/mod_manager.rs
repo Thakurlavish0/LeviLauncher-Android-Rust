@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::ffi::{c_void, CStr, CString};
 use std::path::Path;
-use std::sync::{Mutex, Once};
+use std::sync::{Mutex, OnceLock};
 
 use crate::ffi;
 use crate::logger;
@@ -46,17 +46,15 @@ struct Registry {
     mods: HashMap<String, LoadedMod>,
 }
 
-static REG_ONCE: Once = Once::new();
-static mut REGISTRY: Option<Mutex<Registry>> = None;
+static REGISTRY: OnceLock<Mutex<Registry>> = OnceLock::new();
 
 fn registry() -> &'static Mutex<Registry> {
-    REG_ONCE.call_once(|| unsafe {
-        REGISTRY = Some(Mutex::new(Registry {
+    REGISTRY.get_or_init(|| {
+        Mutex::new(Registry {
             order: Vec::new(),
             mods: HashMap::new(),
-        }));
-    });
-    unsafe { REGISTRY.as_ref().unwrap() }
+        })
+    })
 }
 
 unsafe fn acquire_handle(path: &str) -> *mut c_void {

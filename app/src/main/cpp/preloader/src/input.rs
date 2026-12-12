@@ -2,7 +2,7 @@
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, Once};
+use std::sync::{Mutex, OnceLock};
 
 pub type TouchCallback = extern "C" fn(i32, i32, f32, f32, *mut c_void) -> bool;
 pub type KeyCallback = extern "C" fn(i32, u32, bool, *mut c_void) -> bool;
@@ -20,19 +20,17 @@ struct InputState {
     mouse: Vec<Listener<MouseCallback>>,
 }
 
-static INPUT_ONCE: Once = Once::new();
-static mut INPUT: Option<Mutex<InputState>> = None;
+static INPUT: OnceLock<Mutex<InputState>> = OnceLock::new();
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
 fn input_state() -> &'static Mutex<InputState> {
-    INPUT_ONCE.call_once(|| unsafe {
-        INPUT = Some(Mutex::new(InputState {
+    INPUT.get_or_init(|| {
+        Mutex::new(InputState {
             touch: Vec::new(),
             key: Vec::new(),
             mouse: Vec::new(),
-        }));
-    });
-    unsafe { INPUT.as_ref().unwrap() }
+        })
+    })
 }
 
 pub fn add_touch_listener(cb: TouchCallback, user_data: *mut c_void) -> u64 {

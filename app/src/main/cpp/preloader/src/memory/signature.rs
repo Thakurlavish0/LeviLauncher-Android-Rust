@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::ffi::CString;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use std::sync::{Mutex, Once};
+use std::sync::{Mutex, OnceLock};
 
 use crate::ffi;
 
@@ -53,17 +53,15 @@ struct SigCache {
     resolved: HashMap<String, usize>,
 }
 
-static CACHE_ONCE: Once = Once::new();
-static mut CACHE: Option<Mutex<SigCache>> = None;
+static CACHE: OnceLock<Mutex<SigCache>> = OnceLock::new();
 
 fn cache() -> &'static Mutex<SigCache> {
-    CACHE_ONCE.call_once(|| unsafe {
-        CACHE = Some(Mutex::new(SigCache {
+    CACHE.get_or_init(|| {
+        Mutex::new(SigCache {
             modules: HashMap::new(),
             resolved: HashMap::new(),
-        }));
-    });
-    unsafe { CACHE.as_ref().unwrap() }
+        })
+    })
 }
 
 pub fn clear_cache() {

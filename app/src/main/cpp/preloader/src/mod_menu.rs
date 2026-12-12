@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::ffi::{c_void, CString};
 use std::os::raw::c_char;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, Once};
+use std::sync::{Mutex, OnceLock};
 
 use crate::json::JsonValue;
 
@@ -74,21 +74,19 @@ struct ModMenuState {
     hud_surface_size: (f32, f32),
 }
 
-static STATE_ONCE: Once = Once::new();
-static mut STATE: Option<Mutex<ModMenuState>> = None;
+static STATE: OnceLock<Mutex<ModMenuState>> = OnceLock::new();
 static DRAW_REV: AtomicU64 = AtomicU64::new(0);
 
 fn state() -> &'static Mutex<ModMenuState> {
-    STATE_ONCE.call_once(|| unsafe {
-        STATE = Some(Mutex::new(ModMenuState {
+    STATE.get_or_init(|| {
+        Mutex::new(ModMenuState {
             modules: Vec::new(),
             buttons: Vec::new(),
             hidden_floating_mods: HashSet::new(),
             draw_commands: Vec::new(),
             hud_surface_size: (0.0, 0.0),
-        }));
-    });
-    unsafe { STATE.as_ref().unwrap() }
+        })
+    })
 }
 
 pub fn register_module(module: RegisteredModule) -> i32 {

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use std::sync::{Mutex, Once};
+use std::sync::{Mutex, OnceLock};
 
 use crate::ffi;
 
@@ -12,14 +12,10 @@ struct PatchRecord {
     original_bytes: Vec<u8>,
 }
 
-static PATCH_ONCE: Once = Once::new();
-static mut PATCHES: Option<Mutex<HashMap<String, PatchRecord>>> = None;
+static PATCHES: OnceLock<Mutex<HashMap<String, PatchRecord>>> = OnceLock::new();
 
 fn patches() -> &'static Mutex<HashMap<String, PatchRecord>> {
-    PATCH_ONCE.call_once(|| unsafe {
-        PATCHES = Some(Mutex::new(HashMap::new()));
-    });
-    unsafe { PATCHES.as_ref().unwrap() }
+    PATCHES.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 fn page_size() -> usize {
