@@ -94,7 +94,8 @@ jobs:
           mkdir -p app/libs
           if [ ! -f app/libs/discord_partner_sdk.aar ]; then
             STUB_DIR="${RUNNER_TEMP}/discord-stub"
-            mkdir -p "${STUB_DIR}/src/com/discord/socialsdk" "${STUB_DIR}/classes" "${STUB_DIR}/aar"
+            NDK_BIN="${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+            mkdir -p "${STUB_DIR}/src/com/discord/socialsdk" "${STUB_DIR}/classes" "${STUB_DIR}/aar/jni/arm64-v8a"
             cat > "${STUB_DIR}/src/com/discord/socialsdk/DiscordSocialSdkInit.java" <<'JAVA'
           package com.discord.socialsdk;
 
@@ -114,7 +115,23 @@ jobs:
               -d "${STUB_DIR}/classes" \
               "${STUB_DIR}/src/com/discord/socialsdk/DiscordSocialSdkInit.java"
             jar cf "${STUB_DIR}/aar/classes.jar" -C "${STUB_DIR}/classes" .
-            (cd "${STUB_DIR}/aar" && zip -q -r "${GITHUB_WORKSPACE}/app/libs/discord_partner_sdk.aar" AndroidManifest.xml classes.jar)
+
+            # Build arm64-v8a libdiscord_partner_sdk.so stub exporting all Discord_*
+            # symbols required by libgxcore.so (BIND_NOW) so System.loadLibrary("gxcore") succeeds.
+            {
+              echo '#include <stdint.h>'
+              "${NDK_BIN}/llvm-readelf" --dyn-syms -W app/src/main/jniLibs/arm64-v8a/libgxcore.so \
+                | awk '$7 == "UND" && $8 ~ /^Discord_/ {print $8}' \
+                | sort -u \
+                | awk '{printf "__attribute__((visibility(\"default\"))) uintptr_t %s(void) { return 0; }\n", $1}'
+            } > "${STUB_DIR}/discord_stub.c"
+            "${NDK_BIN}/aarch64-linux-android28-clang" -shared -fPIC -O2 \
+              -Wl,-soname,libdiscord_partner_sdk.so \
+              -Wl,-z,max-page-size=16384 \
+              "${STUB_DIR}/discord_stub.c" \
+              -o "${STUB_DIR}/aar/jni/arm64-v8a/libdiscord_partner_sdk.so"
+
+            (cd "${STUB_DIR}/aar" && zip -q -r "${GITHUB_WORKSPACE}/app/libs/discord_partner_sdk.aar" AndroidManifest.xml classes.jar jni)
           fi
 
       - name: Build Pure Rust libpreloader.so (arm64-v8a)
